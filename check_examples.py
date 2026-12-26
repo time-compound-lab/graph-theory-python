@@ -4,6 +4,7 @@
 """
 import re
 import sys
+from operator import attrgetter
 from pathlib import Path
 
 ROOT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
@@ -147,6 +148,57 @@ same("10 頂点の反例", (10, 4, 6), (len(J), c14["omega"](J), c14["chi"](J)))
 # 第2章・第8章：条件（つながっていること）の抜けたまとめは、うそになる
 has(2, "- 辺のある所が一つにつながっていて、奇数の頂点がちょうど 2 つなら")
 has(8, "- 連結で、完全グラフでも奇数の輪でもなければ")
+
+# 付録D：対応表の networkx の関数は、本の関数と同じ引数で呼べて、同じ答えを返す
+# （2026-12-26 読者レビュー【誤り】：行き先の要る dijkstra_path_length が並び、書いてあるとおりに呼ぶと TypeError だった）
+f, = (ROOT / "manuscript").glob("*_appendix_d.md")
+sheet = f.read_text(encoding="utf-8").split("## この本の関数との対応")[1].split("\n## ")[0]
+pairs = dict(re.findall(r"^\| (.+?) \| `([\w.]+)` \|$", sheet, re.M)[1:])
+road, town, odd = c5["road"], c4["town"], nx.cycle_graph(5)
+can = {"ア": ["a"], "イ": ["b", "c"], "ウ": ["c"]}  # つながっていない割り当て表
+jobs = nx.Graph([(p, j) for p in can for j in can[p]])
+flow = nx.DiGraph()
+for (u, w), k in c12["example"].items():
+    flow.add_edge(u, w, capacity=k)
+weight = lambda es: sum(e[2] for e in es)
+split = lambda col: {frozenset(v for v in col if col[v] == k) for k in (0, 1)}
+
+
+def proper(G, col):
+    return set(col) == set(G) and all(col[u] != col[v] for u, v in G.edges)
+
+
+# 左の欄 → networkx の関数 g を受け取り、本の関数と合うかを返す
+TESTS = {
+    "同型か": lambda g: g(odd, nx.complement(odd)) and not g(odd, nx.path_graph(5)),
+    "`euler_circuit`": lambda g: len(list(g(odd))) == len(c2["euler_circuit"](odd)) - 1 == 5,
+    "`connected`": lambda g: all(g(G) == c3["connected"](G) for G in ALL),
+    "`is_tree`": lambda g: all(g(G) == c3["is_tree"](G) for G in ALL),
+    "`kruskal`、`prim`": lambda g: weight(g(town).edges(data="weight")) == weight(c4["kruskal"](town))
+    == weight(c4["prim"](town)),
+    "`bfs`": lambda g: dict(g(town, "A")) == c5["bfs"](town, "A"),
+    "`dijkstra`": lambda g: g(road, "S")[0] == c5["dijkstra"](road, "S")
+    == dict(getattr(nx, g.__name__ + "_path_length")(road, "S")),
+    "`bellman_ford`": lambda g: g(road, "S")[0] == c5["bellman_ford"](road, "S")
+    == dict(getattr(nx, g.__name__ + "_path_length")(road, "S")),
+    "`two_color`": lambda g: split(g(nx.path_graph(5))) == split(c6["two_color"](nx.path_graph(5))[0]),
+    "平面的か": lambda g: g(nx.complete_graph(4))[0] and not g(nx.complete_graph(5))[0],
+    "`greedy`": lambda g: proper(odd, g(odd)) and max(g(odd).values()) + 1 == c8["greedy"](odd, list(odd)),
+    "`match`": lambda g: {p: j for p, j in g(jobs, top_nodes=can).items() if p in can} == c11["match"](can)[0],
+    "`max_flow`": lambda g: g(flow, "S", "T")[0] == c12["max_flow"](c12["example"], "S", "T")[0],
+    "`min_cut`": lambda g: g(flow, "S", "T")[0] == c12["min_cut"](c12["example"], "S", "T"),
+}
+same("付録D の対応表の行", set(TESTS), set(pairs))
+for row, test in TESTS.items():
+    name = pairs.get(row)
+    if not name:
+        continue
+    mod = nx.bipartite if name == "hopcroft_karp_matching" else nx
+    try:
+        ok = test(attrgetter(name)(mod))
+    except Exception as e:  # 書いてあるとおりに呼んで止まる
+        ok = f"{type(e).__name__}: {e}"
+    same(f"付録D の対応表 {row} → {name}", True, ok)
 
 # 第14章：付録・表に書いた数
 same("グラフの数", True, 1018997864 / 10000 > 86400 and 150 < 165091172592 / 10000 / 86400 < 200)

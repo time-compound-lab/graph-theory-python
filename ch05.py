@@ -43,24 +43,24 @@ check(bfs_ok, [G for G in ALL if len(G) <= 6])
 
 INF = float("inf")
 
-
 def dijkstra(G, s, show=False):
     memo = {v: INF for v in G}
     memo[s] = 0
     done = set()
     while len(done) < len(G):
         rest = [v for v in G if v not in done]
-        # 右の番号は、上の手順の番号
-        v = min(rest, key=memo.get)   # 1
-        done.add(v)                   # 2
-        for u in G[v]:                # 3
+        # 手順 1：メモが最小の v
+        v = min(rest, key=memo.get)
+        # 手順 2：v を決まりにする
+        done.add(v)
+        # 手順 3：v から出る辺を調べる
+        for u in G[v]:
             new = memo[v] + G[v][u]["weight"]
             if u not in done and new < memo[u]:
                 memo[u] = new
         if show:
             print(v, "を決める", memo)
     return memo
-
 
 road = nx.DiGraph()
 road.add_weighted_edges_from([

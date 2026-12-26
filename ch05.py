@@ -123,7 +123,8 @@ bad = trial(dijkstra, [None, -2, -1, 1, 2, 3])
 
 def simple(G):
     ws = [w for *_, w in G.edges(data="weight")]
-    return len(ws), sum(w < 0 for w in ws), -min(ws)
+    return (len(ws), sum(w < 0 for w in ws),
+            len(ws) - len(set(ws)), -min(ws))
 
 
 G = min(bad, key=simple)

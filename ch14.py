@@ -112,3 +112,13 @@ for same in decks.values():
             G = ALL[i]
             print(len(G), "頂点", list(G.edges))
 print("札の束", len(decks), "種類")
+
+
+from math import log2, log10
+
+print("   頂点 ElogV  V×V  V×E   2^V")
+for V in (10, 100, 1000, 10000):
+    E = 4 * V
+    steps = [E * log2(V), V * V, V * E, 2 ** V]
+    powers = [round(log10(x)) for x in steps]
+    print(f"{V:7}", *(f"{p:4}" for p in powers))

@@ -202,3 +202,11 @@ for i in range(5):
 color = five_color(G)
 print(nx.check_planarity(G)[0], len(G), "頂点")
 print(all(color[a] != color[b] for a, b in G.edges))
+
+
+for n in range(4, 10):
+    maps = triangulations(n)
+    ok = [G for G in maps
+          if next(colorings(G, 4), None)]
+    print(f"頂点 {n} 個：{len(maps)} 枚のうち、",
+          f"塗れた {len(ok)} 枚", sep="")

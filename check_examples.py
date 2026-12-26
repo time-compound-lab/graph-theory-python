@@ -55,6 +55,16 @@ src = (ROOT / "code/fig_ch05.py").read_text(encoding="utf-8")
 fig = set(re.findall(r'\("(\w)", "(\w)", (\d+)\)', src))
 same("図5-1 の辺", fig, {(u, v, str(w)) for u, v, w in c5["road"].edges(data="weight")})
 
+# 第5章 5.4 節・図5-3：同点の選び方に頼らずに間違える例。5.7 節の版は 3 頂点では正しく、1 の先に 1 本足すと間違える
+sys.path.insert(0, str(ROOT / "code"))
+G = nx.DiGraph()
+G.add_weighted_edges_from([(0, 1, 1), (0, 2, 2), (2, 1, -2)])
+same("図5-3 の例", ({0: 0, 1: 1, 2: 2}, {0: 0, 1: 0, 2: 2}), (c5["dijkstra"](G, 0), c5["brute"](G, 0)))
+same("図5-3 の数", True, 'es = [(0, 1, 1), (0, 2, 2), (2, 1, "−2")]' in src)
+same("5.7 節の版（3 頂点）", True, c5["fast_dijkstra"](G, 0) == c5["brute"](G, 0))
+G.add_edge(1, 3, weight=1)
+same("5.7 節の版（4 頂点）", False, c5["fast_dijkstra"](G, 0) == c5["brute"](G, 0))
+
 # 第6章：立方体の色
 c6 = chapter(6)
 same("図6-1 の辺", edges(fig_ch06.CUBE), edges(c6["cube"].edges) - {frozenset((0, 2))})
@@ -111,7 +121,14 @@ wins, games = c13["wins"], c13["games"]
 left = {x: sum(k for g, k in games.items() if x in g) for x in wins}
 rows = re.findall(r"^\| ([赤青緑黒]) \| (\d+) \| (\d+) \|$", text(13), re.M)
 same("勝ち・残りの表", {(x, str(wins[x]), str(left[x])) for x in wins}, set(rows))
-same("図13-3 の余り", {"赤": 0, "緑": 5, "黒": 6}, {x: wins["青"] + left["青"] - wins[x] for x in "赤緑黒"})
+same("図13-3 の余り", {"赤": 0, "緑": 4, "黒": 7}, {x: wins["青"] + left["青"] - wins[x] for x in "赤緑黒"})
+
+same("図13-3 の試合", {"赤–緑": 5, "赤–黒": 1, "緑–黒": 1}, {"–".join(g): k for g, k in games.items() if "青" not in g})
+has(13, "合わせて 138", "少なくとも 143", "平均は 71.5 勝", "黒は、残りを全部勝っても 69 勝")
+same("13.5 節の本文の数", (138, 143, 69, 71), (wins["赤"] + wins["緑"], wins["赤"] + wins["緑"] + games["赤", "緑"],
+                                      wins["黒"] + left["黒"], wins["青"] + left["青"]))
+# 13.5 節の頭「残り試合が 4 つあるチームが、首位まであと 4 勝」
+same("章の頭の数", (4, 4), (left["青"], wins["赤"] - wins["青"]))
 
 # 第14章 14.3 節の表：うその定理の、最小の反例の大きさ（本の fake・first_failure から数え直す）
 c2, c3, c7, c11 = chapter(2), chapter(3), chapter(7), chapter(11)
